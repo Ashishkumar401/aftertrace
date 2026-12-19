@@ -129,7 +129,17 @@ Fifteen automated checks cover log analysis, API behavior and an isolated MongoD
 
 OpenAI Codex assisted with research, design, implementation, tests, debugging and documentation. Automated checks covered writes, concurrent edits and a Chromium walkthrough. These are distinct from the candidate's independent validation.
 
-**Code0 review status** — The [review guide](docs/code0-review.md) covers Cloud Run data handling, latency classification and API authentication. It includes reproducible checks and results from the Codex-assisted baseline. No completed Code0 activities have been verified yet.
+### Code0 in VS Code
+
+Codex operated Code0 through OpenRouter in one review session using public excerpts. The suggestions were checked separately against the running code. [Review notes and reproduction steps](docs/code0-review.md) explain the decisions.
+
+| Development activity | Code0 contribution | Verification and outcome |
+|---|---|---|
+| Latency classification | Suggested testing the minimum window count and cluster separation | Corrected a numerical example and tested each condition separately. At 100 and 200 ms the model accepted six windows with a 150 ms cutoff. |
+| Cloud Run parsing | Suggested malformed and fractional duration cases | Rejected an incorrect prediction, reproduced array coercion and fixed it with a string check. Valid durations retain millisecond precision. |
+| Session logout | Suggested probing before logout and after a fresh login | Extended the test to reuse the original cookie. It stayed invalid after a new login. |
+
+All 18 tests passed, including the three new regression tests.
 
 ## Boundaries
 
