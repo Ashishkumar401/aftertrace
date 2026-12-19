@@ -261,3 +261,66 @@ test("Cloud Run request entries convert seconds to ms and omit client data", () 
     },
   ]);
 });
+
+test("logout invalidates the original session on the server", async () => {
+  const app = await appFor(db);
+  const credentials = {
+    username: "logout_check",
+    password: "test-only-logout-account",
+  };
+  const account = await request(app)
+    .post("/api/register")
+    .send(credentials)
+    .expect(200);
+  const cookie = account.headers["set-cookie"][0].split(";")[0];
+  const probe = () =>
+    request(app)
+      .get(base + "/probe")
+      .set("Cookie", cookie);
+  await probe().expect(200);
+  await request(app)
+    .post("/api/logout")
+    .set("Cookie", cookie)
+    .send({})
+    .expect(200);
+  // A new request reuses the original value even if logout cleared the browser cookie.
+  await probe().expect(401);
+  const fresh = request.agent(app);
+  await fresh.post("/api/login").send(credentials).expect(200);
+  await fresh.get(base + "/probe").expect(200);
+  await probe().expect(401);
+});
+
+test("Cloud Run latency must be a duration string", () => {
+  const line = (latency) =>
+    JSON.stringify({
+      timestamp: body.started,
+      resource: { labels: { service_name: "web" } },
+      httpRequest: { status: 200, latency },
+    });
+  assert.equal(parseLogs(line("1.245s"))[0].ms, 1245);
+  assert.equal(parseLogs(line("30s"))[0].ms, 30000);
+  assert.equal(parseLogs(line("12.345678901s"))[0].ms, 12346);
+  for (const value of ["5sabc", "", ["1.245s"], null, 1, {}, true]) {
+    assert.throws(() => parseLogs(line("1s") + "\n" + line(value)), /Line 2/);
+  }
+});
+
+test("latency model checks window count, gap and ratio independently", () => {
+  function classify(values) {
+    return analyze(
+      values.map((ms, i) => ({
+        ms,
+        service: "web",
+        status: 200,
+        at: Date.parse(body.started) + i * 60000,
+      })),
+    )[0];
+  }
+  assert.equal(classify([100, 100, 100, 200, 200]).model, null);
+  assert.equal(classify([50, 50, 50, 140, 140, 140]).model, null);
+  assert.equal(classify([150, 150, 150, 250, 250, 250]).model, null);
+  const boundary = classify([100, 100, 100, 200, 200, 200]);
+  assert.deepEqual(boundary.model, { low: 100, high: 200, cut: 150 });
+  assert.equal(boundary.slow, 3);
+});
