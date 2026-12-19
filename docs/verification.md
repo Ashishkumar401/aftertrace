@@ -5,7 +5,7 @@ The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. T
 | Check | Observed result |
 |---|---|
 | Vite production build | Completed |
-| Node test runner and Supertest | 15 passed, 0 failed |
+| Node test runner and Supertest | 18 passed, 0 failed |
 | Repeated evidence | Stored one reference for a duplicate pair. Rejected a mixed list containing an event from another incident with HTTP 422. |
 | Chart timestamps | Reproduced overlapping labels with equal times. Verified spacing at 390 and 1440 px and retained all eight data buttons. |
 | Concurrent PATCH using the same version | One 200, one 409, a single event and history entry persisted |
