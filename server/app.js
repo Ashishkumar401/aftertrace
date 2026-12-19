@@ -1,3 +1,4 @@
+import { triageRoutes } from "./triage.js";
 import helmet from "helmet";
 import { protect } from "./auth.js";
 import express from "express";
@@ -59,6 +60,7 @@ export async function appFor(db, demo = false) {
     }
     return parsed.data;
   };
+  triageRoutes(app, db, col, parse);
   const get = async (key, workspace) =>
     (await col.findOne({ _id: key, workspace })) ??
     fail("Incident not found.", 404);

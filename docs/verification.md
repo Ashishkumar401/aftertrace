@@ -5,7 +5,7 @@ The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. T
 | Check | Observed result |
 |---|---|
 | Vite production build | Completed |
-| Node test runner and Supertest | 11 passed, 0 failed |
+| Node test runner and Supertest | 15 passed, 0 failed |
 | Repeated evidence | Stored one reference for a duplicate pair. Rejected a mixed list containing an event from another incident with HTTP 422. |
 | Chart timestamps | Reproduced overlapping labels with equal times. Verified spacing at 390 and 1440 px and retained all eight data buttons. |
 | Concurrent PATCH using the same version | One 200, one 409, a single event and history entry persisted |
@@ -13,6 +13,13 @@ The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. T
 | Browser workflow | Saved a verdict, checked a task, exported Markdown, created a review and verified saved state after reload |
 | Resolution gate | Blocked resolution without mitigation. Allowed it after mitigation |
 | Dependency audit | npm reported zero known vulnerabilities at the time of the check |
+
+### Triage regression checks
+
+- The sample separates HTTP failures from slow windows. Checkout has seven windows with 5xx responses, six in the high latency cluster. Payments has errors without a distinct latency split.
+- Verified the live-check workflow against the local server. Fixed a numeric timestamp passed to a string formatter after the sixth ping.
+- Rejected malformed imports, dropped request URLs, converted seconds to ms and checked inconsistent aggregates on the server.
+- Imported a two-row basket service log in Chromium, opened the generated hypothesis and verified it after a process and database restart. The 390 px view had no document overflow.
 
 ### Debugging log
 

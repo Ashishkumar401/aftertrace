@@ -26,6 +26,11 @@ export function report(x) {
     x.service + " · " + x.severity + " · " + x.status + " · " + x.owner,
     "Started " + x.started,
     x.sample ? "Synthetic training incident" : "",
+    x.source
+      ? "Evidence source: " +
+        x.source +
+        (x.source === "Practice" ? " (synthetic)" : "")
+      : "",
     "## Timeline",
     ...x.events.map(
       (e, i) =>

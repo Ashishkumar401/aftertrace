@@ -1,0 +1,326 @@
+.triage {
+  margin: 32px 0 60px;
+}
+.triTitle,
+.workstrip,
+.sourceLine {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.triage p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #58657a;
+  margin-top: 6px;
+}
+.workstrip {
+  padding: 18px 0;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.workstrip button {
+  font-size: 13px;
+  color: #46546a;
+  text-align: left;
+}
+.workstrip button:hover,
+.sourceLine button:hover {
+  text-decoration: underline;
+}
+.sourceLine {
+  font-size: 13px;
+  color: #5d697c;
+  margin: 20px 0 12px;
+}
+.sourceLine strong {
+  color: #88401e;
+  background: #ffebdc;
+  border-radius: 6px;
+  padding: 5px 9px;
+}
+.sourceLine button {
+  margin-left: auto;
+}
+.triGrid,
+.insight {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.signals,
+.inspect,
+.insight {
+  min-width: 0;
+  background: white;
+  border: 1px solid #e1e5eb;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 3px 9px #1e324405;
+}
+.signals {
+  background: linear-gradient(118deg, #171f31, #22314a);
+  color: #fff;
+  border: 0;
+  font-size: 12px;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.4px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+}
+.signals .eyebrow svg {
+  color: #ff8753;
+}
+.kpis {
+  display: flex;
+  justify-content: space-between;
+  margin: 23px 0 20px;
+  gap: 10px;
+}
+.kpis strong {
+  display: block;
+  font-size: clamp(23px, 2.4vw, 34px);
+  letter-spacing: -0.045em;
+  margin-bottom: 4px;
+}
+.kpis span,
+.serviceTable > div,
+.signals > .between > span:last-child {
+  color: #b9c6da;
+}
+.serviceTable {
+  max-height: 188px;
+  overflow: auto;
+}
+.serviceTable > * {
+  display: grid;
+  grid-template-columns: 1.65fr 0.65fr 0.55fr 1fr 15px;
+  gap: 6px;
+  text-align: right;
+  width: 100%;
+  padding: 11px 9px;
+  align-items: center;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.serviceTable > div {
+  font-size: 11px;
+}
+.serviceTable button {
+  color: white;
+  font-size: 13px;
+}
+.serviceTable button:hover,
+.serviceTable button[aria-pressed="true"] {
+  background: #ffffff17;
+}
+.serviceTable span:first-child {
+  text-align: left;
+}
+.svc {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.svc i {
+  height: 7px;
+  width: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #99a8be;
+}
+.serviceTable button[aria-pressed="true"] i {
+  background: #ff844f;
+}
+.inspect h2 {
+  font-size: 20px;
+}
+.pulsePlot {
+  margin-top: 24px;
+}
+.reading {
+  margin: 8px 0 14px;
+  color: #65728a;
+  font-size: 13px;
+}
+.reading b {
+  color: #1b2638;
+  font-size: 20px;
+  letter-spacing: -0.6px;
+}
+.bars {
+  height: 145px;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  background: repeating-linear-gradient(
+    to top,
+    #ecf0f6 0px,
+    #ecf0f6 1px,
+    transparent 1px,
+    transparent 25%
+  );
+}
+.bars button {
+  height: 100%;
+  flex: 1;
+  align-items: flex-end;
+}
+.bars button span {
+  width: 100%;
+  max-width: 62px;
+  background: #7c97c5;
+  border-radius: 4px 4px 0 0;
+}
+.bars .slow {
+  background: #ff8151;
+}
+.bars button[aria-pressed="true"] span {
+  box-shadow: 0 0 0 2px #283f63;
+}
+.baseline {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #855b54;
+  pointer-events: none;
+}
+.axis {
+  justify-content: space-between;
+  color: #67748a;
+  font-size: 11px;
+  margin-top: 11px;
+}
+.insight {
+  margin-top: 20px;
+  grid-template-columns: 1fr 320px;
+  gap: 36px;
+  align-items: center;
+}
+.insight .eyebrow {
+  color: #b23e16;
+}
+.insight h2 {
+  font-size: 21px;
+  margin: 12px 0 9px;
+}
+.insight summary {
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 12px;
+  cursor: pointer;
+}
+.insight form {
+  border-left: 1px solid var(--line);
+  padding-left: 25px;
+  gap: 12px;
+  min-width: 0;
+}
+.insight label:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.insight form small {
+  font-size: 12px;
+}
+.triage dialog {
+  width: min(560px, 94vw);
+}
+.triage code,
+.triage textarea {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  background: #f5f7fa;
+  font: 12px/1.6 monospace;
+  border-radius: 7px;
+  margin: 15px 0;
+}
+.triage textarea {
+  height: 160px;
+  border: 1px solid var(--line);
+  resize: vertical;
+}
+.triage input[type="file"] {
+  max-width: 100%;
+}
+.triage [role="alert"] {
+  color: #a82f16;
+}
+@media (max-width: 960px) {
+  .triGrid,
+  .insight {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .insight form {
+    border: 0;
+    padding: 0;
+  }
+  .triTitle .spacer {
+    display: none;
+  }
+  .triTitle > div {
+    width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .triage {
+    margin-top: 18px;
+  }
+  .signals,
+  .inspect,
+  .insight {
+    padding: 16px;
+  }
+  .serviceTable > * {
+    font-size: 11px !important;
+    padding: 10px 3px;
+    gap: 3px;
+  }
+  .bars {
+    gap: 2px;
+  }
+  .workstrip {
+    gap: 12px;
+  }
+  .triTitle {
+    gap: 8px;
+  }
+  .triTitle button {
+    padding: 9px;
+  }
+  .triage dialog {
+    padding: 18px;
+  }
+}
+.triage .recent {
+  margin-top: 20px;
+  padding: 20px 24px;
+}
+.recent > button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+@media (max-width: 620px) {
+  .recent small {
+    display: none;
+  }
+  .recent > button {
+    gap: 6px;
+  }
+  .triage .recent {
+    padding: 14px;
+  }
+}

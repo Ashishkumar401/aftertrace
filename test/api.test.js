@@ -171,10 +171,93 @@ test("repeated evidence links are stored once without hiding invalid links", asy
   const other = (await patch(await create(), event).expect(200)).body;
   const id = x.events[0].id;
   const factor = { type: "factor", label: "Low capacity" };
-  await patch(x, { ...factor, evidence: [id, id, other.events[0].id] }).expect(422);
+  await patch(x, { ...factor, evidence: [id, id, other.events[0].id] }).expect(
+    422,
+  );
   const result = await patch(x, { ...factor, evidence: [id, id] }).expect(200);
   assert.deepEqual(result.body.factors[0].evidence, [id]);
   const saved = await db.collection("incidents").findOne({ _id: x._id });
   assert.equal(saved.factors.length, 1);
   assert.deepEqual(saved.factors[0].evidence, [id]);
+});
+
+import { analyze, parseLogs, exampleLogs } from "../client/signals.js";
+test("triage ranks failures, fits a latency split and builds a traceable review", async () => {
+  const [r, second, third] = analyze(parseLogs(exampleLogs()));
+  assert.equal(r.service, "checkout-api");
+  assert.deepEqual([r.errors, second.errors, third.errors], [49, 14, 0]);
+  assert.equal(r.slow, 6);
+  assert.equal(third.model, null);
+  const payload = {
+    points: r.points,
+    service: r.service,
+    owner: "SRE",
+    source: "Practice",
+    severity: "SEV2",
+  };
+  const x = (
+    await http
+      .post(base + "/triage")
+      .send(payload)
+      .expect(201)
+  ).body;
+  assert.equal(x.events.length, 24);
+  assert.equal(x.tasks.length, 1);
+  assert.equal(x.factors[0].result, "Possible");
+  assert.deepEqual(
+    x.factors[0].evidence,
+    x.events.filter((e) => e.kind === "Alert").map((e) => e.id),
+  );
+  const invalid = { ...r.points[0], errors: 999 };
+  await http
+    .post(base + "/triage")
+    .send({ ...payload, points: [invalid] })
+    .expect(422);
+  await http
+    .post(base + "/triage")
+    .send({ ...payload, points: [] })
+    .expect(400);
+});
+test("log parser rejects bad rows and discards unrelated JSON fields", () => {
+  const record = {
+    timestamp: body.started,
+    service: "api",
+    status: 502,
+    latency_ms: 14,
+    token: "ignore",
+  };
+  const data = parseLogs(JSON.stringify(record));
+  assert.deepEqual(Object.keys(data[0]), ["at", "service", "status", "ms"]);
+  assert.equal(analyze(data)[0].model, null);
+  assert.throws(() => parseLogs("2025-02-30T00:00:00Z,svc,502,7"), /Line 1/);
+  assert.throws(() => parseLogs("bad"), /Line 1/);
+});
+test("probe and triage require authentication outside demo", async () => {
+  const anon = request(await appFor(db));
+  await anon.get(base + "/probe").expect(401);
+  await anon
+    .post(base + "/triage")
+    .send({})
+    .expect(401);
+  const r = await http.get(base + "/probe").expect(200);
+  assert.ok(r.body.dbMs >= 0);
+});
+test("Cloud Run request entries convert seconds to ms and omit client data", () => {
+  const line = JSON.stringify({
+    timestamp: "2025-01-01T00:00:01.123456789Z",
+    resource: { labels: { service_name: "web" } },
+    httpRequest: {
+      status: 504,
+      latency: "1.245s",
+      requestUrl: "https://example.test/private",
+    },
+  });
+  assert.deepEqual(parseLogs(line), [
+    {
+      at: Date.parse("2025-01-01T00:00:01.123Z"),
+      service: "web",
+      status: 504,
+      ms: 1245,
+    },
+  ]);
 });

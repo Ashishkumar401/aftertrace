@@ -1,14 +1,35 @@
 # Aftertrace
 
-A MERN incident review workspace for teams investigating an outage. Link observations to competing explanations, record why a hypothesis was accepted or rejected, then assign preventive work.
+Aftertrace turns HTTP request logs into incident reviews. Rank services by failure count, detect latency changes locally, connect a hypothesis to evidence and assign the follow-up. Built with MongoDB, Express, React and Node.js.
 
 [Open the live app](https://aftertrace-z8in.onrender.com/) · [Database health](https://aftertrace-z8in.onrender.com/healthz) · [Watch the 28-second walkthrough](docs/Aftertrace-Demo.mp4) · [Read an exported review](docs/sample-review.md) · [Mobile screenshot](docs/mobile.png) · [Test guide](docs/verification.md)
+
+![Signal triage with a synthetic checkout outage](docs/triage.png)
 
 ![Checkout incident with timeline, P95 latency, contributing factors and assigned actions](docs/review.png)
 
 ## Try the hosted app
 
-Choose **New here? Create an account**, enter a unique username and a new password of at least 12 characters, then choose **New incident**. Each workspace starts empty. Use fictional data only. Record a timeline event and sign back in to check that the incident is still available. The walkthrough shows a separate, seeded local workspace.
+Choose **New here? Create an account**. Use a unique username (3–32 letters, digits, underscores or hyphens) and a new password (12–128 characters). The **Triage** page separates workspace counts from the selected traffic source.
+
+1. **Practice** starts with 1,440 synthetic HTTP requests across three services. Checkout accounts for 49 of 63 failures. Select payments to compare the two. Inspect a bar to see P95, sample count and errors. Nothing is saved until you choose **Save practice review**.
+2. **Run live check** sends six authenticated requests to this deployment. Each pings MongoDB. Compare browser round-trip P95 with database ping P95. This is an on-demand connectivity check, not ongoing monitoring. Six rapid calls usually occupy a single window, so the model abstains.
+3. **Import logs** accepts simple unquoted CSV or JSON Lines. Use [this synthetic CSV](docs/requests.csv) to try the file picker. For real logs, remove secrets and personal data first. Give services anonymous aliases. The browser parses the file locally and sends only a selected service summary, lead, severity and source when saving.
+4. **Create review** saves up to 24 timeline observations, one follow-up due tomorrow and, for flagged windows, a possible contributor linked to up to 15 events. Inspect the evidence before confirming or ruling it out. Reopen the review from **Incidents** and export Markdown.
+
+#### Input contract and model
+
+```csv
+timestamp,service,status,latency_ms
+2026-09-14T09:00:00Z,orders,200,182
+2026-09-14T09:01:00Z,orders,504,1305
+```
+
+Use past UTC timestamps ending in Z. JSON Lines accepts these four fields or Cloud Run request entries with timestamp, resource.labels.service_name, httpRequest.status and httpRequest.latency in seconds (e.g. "0.482s"). Limit each import to 2 MB, 10,000 requests and 100 services. Rows are counted individually. Do not upload duplicate batches.
+
+For each service, [signals.js](client/signals.js) groups requests into up to 24 equal-duration windows starting at the first observation. Each nonempty window contributes a nearest-rank P95. One-dimensional K-means learns two centers from those P95 values, initialized at the extremes. With fewer than six windows, or centers separated by less than 100 ms or a factor of two, the model reports no split. Clusters reflect the supplied sample and can miss sustained slowdowns. A single outlier can drive a split. HTTP 5xx counts, service ranking and suggested checks are deterministic. No paid model or external AI key is needed.
+
+The workflow addresses the alert triage problem in [Frigga's incident guide](https://www.frigga.cloud/docs/use-cases/incident-to-fix). No access to Frigga infrastructure is assumed. [Mobile triage view](docs/triage-mobile.png).
 
 The free Render service can take a little time to wake up. The health endpoint checks connectivity to MongoDB Atlas. It contains no account or incident data.
 
@@ -77,6 +98,8 @@ The same Express process serves the production React build and JSON API. PORT de
 
 | Method | Path | Behavior |
 |---|---|---|
+| GET | /api/incidents/probe | Timed database ping, limited to 60 requests per minute per IP |
+| POST | /api/incidents/triage | Validate and save a traffic summary as one review |
 | GET | /api/incidents | Up to 100 summaries, newest edits first |
 | POST | /api/incidents | Create from title, severity, service, owner and ISO start time |
 | GET | /api/incidents/:id | Full evidence, tasks, decisions and history |
@@ -100,7 +123,7 @@ npm run persistence
 npm audit
 ```
 
-Eleven integration tests run against an isolated MongoDB process. The browser script starts a separate database and ephemeral HTTP server, so tests do not modify the configured project database. CI configuration is included in .github/workflows/checks.yml. See [verification](docs/verification.md) for results and limitations.
+Fifteen automated checks cover log analysis, API behavior and an isolated MongoDB process. The browser script starts a separate database and ephemeral HTTP server, so tests do not modify the configured project database. CI configuration is included in .github/workflows/checks.yml. See [verification](docs/verification.md) for results and limitations.
 
 ## AI development experience
 
@@ -110,4 +133,4 @@ OpenAI Codex assisted with research, design, implementation, tests, debugging an
 
 ## Boundaries
 
-Each account has a separate workspace. Passwords use salted scrypt. A random HTTP-only cookie references a server session with a 12-hour expiry. Account operations are rate limited. Task owners are text labels. Team sharing, identity verification and password recovery are out of scope. Keep a backup of persistent data. Use non-sensitive evaluation data only. Input is manual, with no live cloud feed, automatic root-cause detection or notification delivery. The review limit is 500 changes, and the queue shows only the latest 100 reviews. A production version would paginate, support record corrections and separate long histories. Other clients' changes require refresh.
+Each account has a separate workspace. Passwords use salted scrypt. A random HTTP-only cookie references a server session with a 12-hour expiry. Account operations are rate limited. Task owners are text labels. Team sharing, identity verification and password recovery are out of scope. Keep a backup of persistent data. Use non-sensitive evaluation data only. Imports and probes are on demand. There is no continuous cloud feed, automatic root-cause confirmation or notification delivery. Traffic summaries are user-supplied and cannot be independently authenticated. Dashboard counts use the latest 100 reviews and exclude marked practice data. The review limit is 500 changes, and the queue shows only the latest 100 reviews. A production version would paginate, support record corrections and separate long histories. Other clients' changes require refresh.

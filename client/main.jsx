@@ -28,6 +28,7 @@ import { api, code, date, clock, report } from "./lib";
 import Forms from "./Forms";
 import { Chart } from "./Chart";
 import "./style.css";
+import Triage from "./Triage";
 const symbols = {
   Deploy: GitBranch,
   Alert: TriangleAlert,
@@ -71,17 +72,17 @@ function App({ user, logout }) {
     run(async () => {
       const list = await api();
       setRows(list);
-      if (id || list.length) show(await api(id || list[0]._id));
-      else setPage("incidents");
+      if (id || (user.demo && list.length)) show(await api(id || list[0]._id));
+      else setPage("triage");
     });
   }
   useEffect(() => {
     load();
   }, []);
-  function save(c, create = false, target = x) {
+  function save(c, create = false, target = x, endpoint = "") {
     run(async () => {
       const result = create
-        ? await api("", "POST", c)
+        ? await api(endpoint, "POST", c)
         : await api(target._id, "PATCH", {
             version: target.version,
             change: c,
@@ -136,6 +137,7 @@ function App({ user, logout }) {
       <div>
         <strong>{t.label}</strong>
         <small>
+          {parent.source === "Practice" ? "Practice · " : ""}
           {t.owner} &nbsp; · &nbsp; {date(t.due)}
         </small>
       </div>
@@ -156,17 +158,23 @@ function App({ user, logout }) {
     <>
       <header>
         <nav>
-          <button
-            className="brand"
-            onClick={() => (x ? go("review") : go("incidents"))}
-          >
+          <button className="brand" onClick={() => go("triage")}>
             <i>
               <Activity />
             </i>
             Aftertrace
           </button>
           <button
-            className={"nav " + (page !== "actions" ? "on" : "")}
+            className={"nav " + (page === "triage" ? "on" : "")}
+            onClick={() => go("triage")}
+          >
+            <Activity />
+            Triage
+          </button>
+          <button
+            className={
+              "nav " + (page === "review" || page === "incidents" ? "on" : "")
+            }
             onClick={() => go("incidents")}
           >
             <Layers3 />
@@ -192,7 +200,20 @@ function App({ user, logout }) {
             {error} <button onClick={() => load(x?._id)}>Refresh</button>
           </section>
         )}
-        {page !== "review" ? (
+        <div hidden={page !== "triage"}>
+          <Triage
+            active={page === "triage"}
+            user={user}
+            save={save}
+            busy={busy}
+            rows={rows}
+            load={load}
+            go={go}
+            tasks={tasks}
+            open={open}
+          />
+        </div>
+        {page === "triage" ? null : page !== "review" ? (
           <>
             <div className="between title">
               <h1>{page === "actions" ? "Action items" : "Incidents"}</h1>
@@ -221,7 +242,10 @@ function App({ user, logout }) {
                     onClick={() => load(r._id)}
                   >
                     <span className="mono">{code(r)}</span>
-                    <strong>{r.title}</strong>
+                    <strong>
+                      {r.source === "Practice" ? "[Practice] " : ""}
+                      {r.title}
+                    </strong>
                     <span className="spacer" />
                     {r.status}
                     <ChevronRight />
@@ -245,6 +269,11 @@ function App({ user, logout }) {
               <button onClick={() => go("incidents")}>Incidents</button>
               <ChevronRight />
               <span className="mono">{code(x)}</span>
+              {x.source && (
+                <span className="tag">
+                  {x.source === "Practice" ? "Synthetic practice" : x.source}
+                </span>
+              )}
               {x.sample && <span className="sample">Sample data</span>}
               <span className="spacer" />
               <button

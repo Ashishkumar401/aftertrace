@@ -60,8 +60,8 @@ export default function Session({ children }) {
           before the <span>spike?</span>
         </h1>
         <p>
-          Trace incidents from the first alert to the last follow-up. Check the
-          evidence behind each decision.
+          Import HTTP logs, spot latency shifts and turn a spike into a review
+          with evidence, owners and follow-up actions.
         </p>
         <svg viewBox="0 0 480 110" aria-hidden="true">
           <path

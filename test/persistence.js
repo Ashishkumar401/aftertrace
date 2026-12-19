@@ -46,6 +46,33 @@ try {
   await click("New here? Create an account");
   await enter();
   await click("Create account");
+  await wait("Signal triage");
+  await wait("checkout-api accounts for 77.8% of server errors");
+  if (process.env.CAPTURE)
+    await p.screenshot({ path: "docs/triage.png", fullPage: true });
+  await p.setViewportSize({ width: 390, height: 840 });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  if (process.env.CAPTURE)
+    await p.screenshot({ path: "docs/triage-mobile.png", fullPage: true });
+  await p.setViewportSize({ width: 1440, height: 940 });
+  await click("Run live check");
+  await p.getByText(/6 successful API calls/).waitFor({ timeout: 12000 });
+  await click("Import logs");
+  await p.getByLabel("HTTP log data").fill("bad");
+  await click("Analyze logs");
+  await p.getByText(/Line 1:/).waitFor();
+  await p
+    .getByLabel("HTTP log data")
+    .fill(
+      "2025-01-01T00:00:00Z,basket,503,620\n2025-01-01T00:01:00Z,basket,200,18",
+    );
+  await click("Analyze logs");
+  await click("Create review");
+  await wait("HTTP failures · basket");
+  await wait("Upstream failures or timeouts");
+  await click("Triage");
   await click("New incident");
   for (const [field, value] of [
     ["Incident title", "Webhook deliveries delayed"],
@@ -69,10 +96,18 @@ try {
   await wait("Sign in to Aftertrace");
   await enter();
   await click("Sign in");
+  await click("Latest · Webhook deliveries delayed");
   await wait("Worker queue exceeded 500 messages");
   await p.locator("nav").getByText("Incidents").click();
   await p.getByLabel("Search").fill("delivery-worker");
-  assert.equal(await p.getByText("Webhook deliveries delayed").count(), 1);
+  assert.equal(
+    await p.locator(".row").getByText("Webhook deliveries delayed").count(),
+    1,
+  );
+  await p.getByLabel("Search").fill("basket");
+  await p.locator(".row").getByText("HTTP failures · basket").click();
+  await wait("Upstream failures or timeouts");
+  await p.locator("nav").getByText("Incidents").click();
   await p.getByLabel("Search").fill("no-such-worker");
   await wait("No matching records.");
   console.log(
