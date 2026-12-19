@@ -1,0 +1,31 @@
+# Verification notes
+
+The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. The browser script also accepts CHROMIUM_PATH for local installations. Windows launcher and remote CI execution were not tested.
+
+| Check | Observed result |
+|---|---|
+| Vite production build | Completed |
+| Node test runner and Supertest | 10 passed, 0 failed |
+| Concurrent PATCH using the same version | One 200, one 409, a single event and history entry persisted |
+| Mobile width | No horizontal overflow at 390 px in the sample view |
+| Browser workflow | Saved a verdict, checked a task, exported Markdown, created a review and verified saved state after reload |
+| Resolution gate | Blocked resolution without mitigation. Allowed it after mitigation |
+| Dependency audit | npm reported zero known vulnerabilities at the time of the check |
+
+### Debugging log
+
+The chart originally wrapped tick digits on narrow labels. The cause was inherited overflow wrapping. Tick labels now stay on one line. Desktop and phone screenshots were inspected after rebuilding.
+
+MongoDB startup initially failed in a restricted Linux runtime while initializing a Unix socket. The temporary test server uses TCP on loopback and disables Unix sockets on non-Windows systems. Tests were repeated using the automatic binary download.
+
+An initial dependency audit reported findings in the MongoDB driver and development test launcher. Updated both, regenerated the lockfile and reran the audit and integration suite.
+
+### Manual checks for a reviewer
+
+Open the same review in two tabs. Change an action in one tab. Attempt to change a different action in the older tab. Expect a conflict and a refresh option. Check that the first change survives.
+
+To confirm persistence, use persistent mode, create a review, stop the server and restart it with the same database. To inspect data use the incidents collection. A demo process intentionally starts with fresh data on each launch.
+
+The account test verified anonymous rejection, two-account isolation, logout, incorrect passwords and re-login. A browser test created an account and evidence, stopped both the API and database, restarted both with the same data path, signed in and verified the saved record and search results. The test exposed a logout form state bug, fixed by resetting the registration view.
+
+Remaining checks include the actual public host, Windows first launch, very dense chart labels, real network interruptions and load at production scale.

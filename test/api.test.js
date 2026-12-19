@@ -1,0 +1,167 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import request from "supertest";
+import { temporaryDatabase } from "../server/temporary.js";
+import { MongoClient } from "mongodb";
+import { appFor } from "../server/app.js";
+let mongo, client, db, http;
+const base = "/api/incidents";
+const body = {
+  title: "API lag",
+  severity: "SEV1",
+  owner: "Team A",
+  service: "orders",
+  started: "2025-01-01T00:00:00.000Z",
+};
+const create = async () => (await http.post(base).send(body).expect(201)).body;
+const patch = (x, change) =>
+  http.patch(base + "/" + x._id).send({ version: x.version, change });
+const event = {
+  type: "event",
+  kind: "Mitigation",
+  at: body.started,
+  detail: "Scaled replicas",
+  latency: 120,
+};
+before(async () => {
+  mongo = await temporaryDatabase();
+  client = await MongoClient.connect(mongo.getUri());
+  db = client.db("aftertrace_test");
+  http = request(await appFor(db, true));
+});
+after(async () => {
+  await client?.close();
+  await mongo?.stop();
+});
+test("sample seeding is idempotent", async () => {
+  await appFor(db, true);
+  assert.equal(
+    await db.collection("incidents").countDocuments({ sample: true }),
+    1,
+  );
+});
+test("rejects empty and unexpected fields", async () => {
+  for (const b of [
+    { owner: " " },
+    { extra: true },
+    { severity: "SEV9" },
+    { owner: { $gt: "" } },
+  ])
+    await http
+      .post(base)
+      .send({ ...body, ...b })
+      .expect(400);
+});
+test("bad JSON and absent records return JSON errors", async () => {
+  await http.post(base).type("json").send("{").expect(400);
+  await http.get(base + "/nothing").expect(404);
+  await http.post(base).type("text").send("x").expect(415);
+});
+test("requires mitigation before resolution", async () => {
+  const x = await create();
+  await patch(x, { type: "status", status: "Resolved" }).expect(422);
+  const y = (await patch(x, event).expect(200)).body;
+  const done = (
+    await patch(y, { type: "status", status: "Resolved" }).expect(200)
+  ).body;
+  assert.ok(done.resolved);
+});
+test("one of two competing writes wins", async () => {
+  const x = await create();
+  const res = await Promise.all([
+    patch(x, event),
+    patch(x, { ...event, detail: "second" }),
+  ]);
+  assert.deepEqual(res.map((r) => r.status).sort(), [200, 409]);
+  const saved = await db.collection("incidents").findOne({ _id: x._id });
+  assert.equal(saved.history.length, 1);
+  assert.equal(saved.events.length, 1);
+});
+test("out-of-order events sort chronologically and duplicates fail", async () => {
+  let x = await create();
+  x = (await patch(x, event).expect(200)).body;
+  await patch(x, event).expect(409);
+  x = (
+    await patch(x, {
+      ...event,
+      kind: "Deploy",
+      at: "2024-12-31T22:15:00Z",
+    }).expect(200)
+  ).body;
+  assert.equal(x.events[0].kind, "Deploy");
+});
+test("link evidence only within an incident and retain the decision", async () => {
+  let x = (await patch(await create(), event)).body;
+  const f = {
+    type: "factor",
+    label: "Low capacity",
+    evidence: [x.events[0].id],
+  };
+  await patch(await create(), f).expect(422);
+  x = (await patch(x, f).expect(200)).body;
+  x = (
+    await patch(x, {
+      type: "verdict",
+      id: x.factors[0].id,
+      result: "Confirmed",
+      reason: "Confirmed with logs",
+    }).expect(200)
+  ).body;
+  const read = (
+    await request(await appFor(db, true))
+      .get(base + "/" + x._id)
+      .expect(200)
+  ).body;
+  assert.deepEqual(read, x);
+});
+test("task completion is reversible", async () => {
+  let x = (
+    await patch(await create(), {
+      type: "task",
+      label: "Fix",
+      owner: "Team",
+      due: "2027-01-01",
+    }).expect(200)
+  ).body;
+  for (const expected of [true, false]) {
+    x = (await patch(x, { type: "toggle", id: x.tasks[0].id }).expect(200))
+      .body;
+    assert.equal(x.tasks[0].done, expected);
+  }
+});
+test("bad data leaves the original document intact", async () => {
+  const x = await create();
+  for (const latency of [-1, 1.1, "3", 700000])
+    await patch(x, { ...event, latency }).expect(400);
+  await patch(x, { ...event, at: "2099-01-01T00:00:00Z" }).expect(422);
+  assert.deepEqual((await http.get(base + "/" + x._id)).body, x);
+});
+test("account data survives a new app and is isolated from another user", async () => {
+  const app = await appFor(db);
+  const alice = request.agent(app),
+    bob = request.agent(app);
+  const login = { username: "review_a", password: "test-only-private-account" };
+  await request(app).get("/healthz").expect(200);
+  await request(app).get(base).expect(401);
+  await alice.post("/api/register").send(login).expect(200);
+  await bob
+    .post("/api/register")
+    .send({ ...login, username: "review_b" })
+    .expect(200);
+  const record = (await alice.post(base).send(body).expect(201)).body;
+  await bob.get(base + "/" + record._id).expect(404);
+  await bob
+    .patch(base + "/" + record._id)
+    .send({ version: 0, change: event })
+    .expect(404);
+  assert.equal((await bob.get(base)).body.length, 0);
+  await alice.post("/api/logout").send({}).expect(200);
+  await alice.get(base).expect(401);
+  const next = request.agent(await appFor(db));
+  await next
+    .post("/api/login")
+    .send({ ...login, password: "wrong-password" })
+    .expect(401);
+  await next.post("/api/login").send(login).expect(200);
+  assert.equal((await next.get(base)).body[0]._id, record._id);
+});
