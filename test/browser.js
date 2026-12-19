@@ -33,6 +33,14 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   const checkTicks = async () => {
+    // ResizeObserver updates the React tick list after a viewport change.
+    // Wait for that render and font layout before measuring the final boxes.
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+    });
     const boxes = await p.locator(".plot .tick:visible").evaluateAll((nodes) =>
       nodes.map((node) => node.getBoundingClientRect().toJSON()),
     );
