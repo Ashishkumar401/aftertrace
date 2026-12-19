@@ -129,7 +129,7 @@ Fifteen automated checks cover log analysis, API behavior and an isolated MongoD
 
 OpenAI Codex assisted with research, design, implementation, tests, debugging and documentation. Automated checks covered writes, concurrent edits and a Chromium walkthrough. These are distinct from the candidate's independent validation.
 
-**Code0 activities are pending.** No Code0 sessions are claimed in this version. [Three proposed review exercises](docs/code0-review.md) include verification steps. Replace this paragraph with the actual Code0 activities, findings, independent checks and outcomes before submitting the assessment.
+**Code0 review status** — The [review guide](docs/code0-review.md) covers Cloud Run data handling, latency classification and API authentication. It includes reproducible checks and results from the Codex-assisted baseline. No completed Code0 activities have been verified yet.
 
 ## Boundaries
 
