@@ -17,6 +17,7 @@ export function parseLogs(input) {
           service = event.resource.labels.service_name;
           status = event.httpRequest.status;
           const duration = event.httpRequest.latency;
+          if (typeof duration !== "string") throw Error();
           if (!/^\d+(\.\d{1,9})?s$/.test(duration)) throw Error();
           latency_ms = Math.round(parseFloat(duration) * 1000);
         } else ({ timestamp, service, status, latency_ms } = event);
