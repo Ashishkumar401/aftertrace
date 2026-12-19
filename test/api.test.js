@@ -165,3 +165,16 @@ test("account data survives a new app and is isolated from another user", async 
   await next.post("/api/login").send(login).expect(200);
   assert.equal((await next.get(base)).body[0]._id, record._id);
 });
+
+test("repeated evidence links are stored once without hiding invalid links", async () => {
+  const x = (await patch(await create(), event).expect(200)).body;
+  const other = (await patch(await create(), event).expect(200)).body;
+  const id = x.events[0].id;
+  const factor = { type: "factor", label: "Low capacity" };
+  await patch(x, { ...factor, evidence: [id, id, other.events[0].id] }).expect(422);
+  const result = await patch(x, { ...factor, evidence: [id, id] }).expect(200);
+  assert.deepEqual(result.body.factors[0].evidence, [id]);
+  const saved = await db.collection("incidents").findOne({ _id: x._id });
+  assert.equal(saved.factors.length, 1);
+  assert.deepEqual(saved.factors[0].evidence, [id]);
+});

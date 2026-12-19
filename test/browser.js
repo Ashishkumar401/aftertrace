@@ -32,7 +32,34 @@ try {
   assert(
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
+  const checkTicks = async () => {
+    const boxes = await p.locator(".plot .tick:visible").evaluateAll((nodes) =>
+      nodes.map((node) => node.getBoundingClientRect().toJSON()),
+    );
+    assert(boxes.length >= 2);
+    for (let i = 1; i < boxes.length; i++)
+      assert(boxes[i].left >= boxes[i - 1].right, "Overlapping chart labels");
+  };
+  await checkTicks();
   await p.setViewportSize({ width: 1440, height: 960 });
+  await checkTicks();
+  const incidents = client.db("browser").collection("incidents");
+  const sample = await incidents.findOne({ workspace: "sample" });
+  const setSecondTime = async (at) => {
+    await incidents.updateOne({ _id: sample._id }, { $set: { "events.1.at": at } });
+    await p.reload();
+    await wait("Checkout latency spike");
+    await p.locator(".plot .dot").first().waitFor();
+  };
+  await setSecondTime(sample.events[0].at);
+  await checkTicks();
+  assert.equal(await p.locator(".plot .dot").count(), 8);
+  await p.setViewportSize({ width: 390, height: 850 });
+  await checkTicks();
+  await p.getByRole("button", { name: "09:00 214 ms" }).focus();
+  await p.keyboard.press("Enter");
+  await p.setViewportSize({ width: 1440, height: 960 });
+  await setSecondTime(sample.events[1].at);
   await click("09:20 1840 ms");
   await p.mouse.move(1, 1);
   await p.getByText("Release regression").click();

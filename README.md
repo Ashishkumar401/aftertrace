@@ -100,7 +100,7 @@ npm run persistence
 npm audit
 ```
 
-Ten integration tests run against an isolated MongoDB process. The browser script starts a separate database and ephemeral HTTP server, so tests do not modify the configured project database. CI configuration is included in .github/workflows/checks.yml. See [verification](docs/verification.md) for results and limitations.
+Eleven integration tests run against an isolated MongoDB process. The browser script starts a separate database and ephemeral HTTP server, so tests do not modify the configured project database. CI configuration is included in .github/workflows/checks.yml. See [verification](docs/verification.md) for results and limitations.
 
 ## AI development experience
 

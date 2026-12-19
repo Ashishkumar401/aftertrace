@@ -636,9 +636,6 @@ label select {
   .filter {
     max-width: 88px;
   }
-  .tick:nth-of-type(even) {
-    display: none;
-  }
   .chart {
     padding: 16px 15px 22px;
   }

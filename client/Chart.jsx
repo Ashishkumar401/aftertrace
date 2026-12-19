@@ -1,9 +1,21 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useLayoutEffect } from "react";
 import { clock } from "./lib";
 export function Chart({ events, focus, setFocus }) {
   const data = events.filter((e) => e.latency != null);
   const [hover, setHover] = useState(null);
-  if (!data.length)
+  const plot = useRef(null);
+  const [width, setWidth] = useState(0);
+  const hasData = data.length > 0;
+  useLayoutEffect(() => {
+    const node = plot.current;
+    if (!node) return;
+    const measure = () => setWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasData]);
+  if (!hasData)
     return (
       <p className="empty">
         Add evidence with a latency reading to plot response time.
@@ -22,10 +34,24 @@ export function Chart({ events, focus, setFocus }) {
     x: span ? (100 * (Date.parse(e.at) - first)) / span : 50,
     y: 100 - (100 * e.latency) / (4 * step),
   }));
+  // Reserve room for the end labels even when observations cluster together.
+  const ticks = new Set([pts[0].id]);
+  const gap = 52;
+  if (span && width >= gap) {
+    ticks.add(pts.at(-1).id);
+    let previous = 0;
+    for (const point of pts.slice(1, -1)) {
+      const left = (point.x * width) / 100;
+      if (left - previous >= gap && width - left >= gap) {
+        ticks.add(point.id);
+        previous = left;
+      }
+    }
+  }
   const path = pts.map((e, i) => (i ? "L" : "M") + e.x + " " + e.y).join(" ");
   const selected = pts.find((p) => p.id === (hover || focus));
   return (
-    <div className="plot" onMouseLeave={() => setHover(null)}>
+    <div ref={plot} className="plot" onMouseLeave={() => setHover(null)}>
       {[0, 1, 2, 3, 4].map((i) => (
         <div className="grid" key={i} style={{ bottom: i * 25 + "%" }}>
           <span>{Number((i * step).toFixed(3))}</span>
@@ -56,7 +82,7 @@ export function Chart({ events, focus, setFocus }) {
           strokeLinejoin="round"
         />
       </svg>
-      {pts.map((e, i) => (
+      {pts.map((e) => (
         <React.Fragment key={e.id}>
           <button
             className={"dot " + (e.id === selected?.id ? "active" : "")}
@@ -67,9 +93,7 @@ export function Chart({ events, focus, setFocus }) {
             onClick={() => setFocus(e.id)}
             aria-label={clock(e.at) + " " + e.latency + " ms"}
           />
-          {(i === 0 ||
-            i === pts.length - 1 ||
-            (i % Math.ceil(pts.length / 8) === 0 && e.x < 92)) && (
+          {ticks.has(e.id) && (
             <span className="tick" style={{ left: e.x + "%" }}>
               {clock(e.at)}
             </span>

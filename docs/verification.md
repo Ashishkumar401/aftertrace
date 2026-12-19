@@ -1,11 +1,13 @@
 # Verification notes
 
-The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. The browser script also accepts CHROMIUM_PATH for local installations. Windows launcher and remote CI execution were not tested.
+The development run used Linux, Node 24, MongoDB 7.0.24 and headless Chromium. The browser script also accepts CHROMIUM_PATH for local installations. The Windows launcher remains untested. See GitHub Actions for the latest remote run.
 
 | Check | Observed result |
 |---|---|
 | Vite production build | Completed |
-| Node test runner and Supertest | 10 passed, 0 failed |
+| Node test runner and Supertest | 11 passed, 0 failed |
+| Repeated evidence | Stored one reference for a duplicate pair. Rejected a mixed list containing an event from another incident with HTTP 422. |
+| Chart timestamps | Reproduced overlapping labels with equal times. Verified spacing at 390 and 1440 px and retained all eight data buttons. |
 | Concurrent PATCH using the same version | One 200, one 409, a single event and history entry persisted |
 | Mobile width | No horizontal overflow at 390 px in the sample view |
 | Browser workflow | Saved a verdict, checked a task, exported Markdown, created a review and verified saved state after reload |
