@@ -2,9 +2,15 @@
 
 A MERN incident review workspace for teams investigating an outage. Link observations to competing explanations, record why a hypothesis was accepted or rejected, then assign preventive work.
 
-[Watch the 28-second walkthrough](docs/Aftertrace-Demo.mp4) · [Read an exported review](docs/sample-review.md) · [Mobile screenshot](docs/mobile.png) · [Test guide](docs/verification.md)
+[Open the live app](https://aftertrace-z8in.onrender.com/) · [Database health](https://aftertrace-z8in.onrender.com/healthz) · [Watch the 28-second walkthrough](docs/Aftertrace-Demo.mp4) · [Read an exported review](docs/sample-review.md) · [Mobile screenshot](docs/mobile.png) · [Test guide](docs/verification.md)
 
 ![Checkout incident with timeline, P95 latency, contributing factors and assigned actions](docs/review.png)
+
+## Try the hosted app
+
+Choose **New here? Create an account**, enter a unique username and a new password of at least 12 characters, then choose **New incident**. Each workspace starts empty. Use fictional data only. Record a timeline event and sign back in to check that the incident is still available. The walkthrough shows a separate, seeded local workspace.
+
+The free Render service can take a little time to wake up. The health endpoint checks connectivity to MongoDB Atlas. It contains no account or incident data.
 
 ## The problem
 
